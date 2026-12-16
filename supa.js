@@ -223,7 +223,9 @@
       await sb.auth.signOut();
       render();
       const er = document.getElementById("lg_e");
-      if (er) er.textContent = "Este e-mail ainda não está ligado a um município. Procure o NRS Sul.";
+      if (er) er.textContent = r.error
+        ? "Não foi possível ler o perfil de acesso (" + r.error.message + "). Avise o NRS Sul."
+        : "Este e-mail ainda não está ligado a um município. Procure o NRS Sul.";
       return;
     }
     PERFIL = r.data[0]; window.__perfis = null;
