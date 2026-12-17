@@ -67,7 +67,50 @@
       if (r.error) throw r.error;
     }
     SNAP.d = {}; DB.docs.forEach((d, i) => { SNAP.d[d.id] = JSON.stringify([i, d]); });
+    await carregarPublicos();
     marca("Dados atualizados");
+  }
+
+
+  // ---------- dados públicos pré-preenchidos (IBGE, InfoDengue) ----------
+  async function carregarPublicos() {
+    window.PUB = {};
+    const r = await sb.from("dados_publicos").select("*");
+    if (r.error) { console.warn("dados_publicos:", r.error.message); return; }
+    r.data.forEach(x => {
+      const m = (window.PUB[x.municipio] = window.PUB[x.municipio] || {});
+      if (x.chave.startsWith("epi_")) {
+        (m.epiAnos = m.epiAnos || {})[x.chave.slice(4)] = x.valor;
+        m.epi = { f: x.fonte, r: x.referencia, em: x.extraido_em };
+      } else m[x.chave] = { v: x.valor.v, f: x.fonte, r: x.referencia };
+    });
+    let mudou = false;
+    Object.keys(DB.planos).forEach(mn => { if (aplicarPublicos(DB.planos[mn])) mudou = true; });
+    if (mudou) window.salvar();
+  }
+  // preenche só campos vazios, uma única vez por campo, e só quando o próprio município pode editar o plano
+  function aplicarPublicos(p) {
+    const pub = window.PUB && window.PUB[p.mun];
+    if (!pub || PERFIL.papel === "admin" || !["elaboracao", "devolvido"].includes(p.status)) return false;
+    const ap = (p.pubAplic = p.pubAplic || {}); let mudou = false;
+    Object.keys(pub).forEach(k => {
+      if (k === "epi" || k === "epiAnos") return;
+      if (!ap[k] && vazio(p.d[k])) { p.d[k] = String(pub[k].v); mudou = true; }
+      if (!ap[k]) { ap[k] = 1; mudou = true; }
+    });
+    if (pub.epiAnos) {
+      Object.keys(pub.epiAnos).forEach(a => {
+        ["den", "chi"].forEach(c => {
+          const val = pub.epiAnos[a][c], ch = "epi_" + a + "." + c;
+          if (val === undefined || val === null || ap[ch]) return;
+          p.epi[a] = p.epi[a] || {};
+          if (vazio(p.epi[a][c])) p.epi[a][c] = String(val);
+          ap[ch] = 1; mudou = true;
+        });
+      });
+      if (vazio(p.d.data_ref) && pub.epi && pub.epi.em) { p.d.data_ref = String(pub.epi.em).slice(0, 10); mudou = true; }
+    }
+    return mudou;
   }
 
   async function recarregarPlano(m) {
@@ -79,6 +122,7 @@
     if (!pl.data.length) return;
     const p = montarPlano(pl.data[0], aj.data);
     DB.planos[m] = p; guardarRetrato(p, pl.data[0].atualizado_em);
+    if (aplicarPublicos(p)) window.salvar();
   }
 
   // ---------- gravação ----------
