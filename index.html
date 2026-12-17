@@ -41,6 +41,7 @@ input:disabled,select:disabled,textarea:disabled{background:#f1f3f5;color:#444}
 .grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
 .grade3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 18px}
 a.btn{display:inline-block;text-decoration:none}
+.legenda{background:#f6f8fa;border:1px solid var(--linha);border-radius:10px;padding:10px 14px;margin:8px 0 14px}.legenda summary{cursor:pointer}.leg-grade{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}table.leg{font-size:13px}table.leg td{padding:4px 8px}table.leg td:first-child{white-space:nowrap}@media(max-width:800px){.leg-grade{grid-template-columns:1fr}}
 .btn{border:1px solid var(--azul2);background:var(--azul2);color:#fff;border-radius:6px;padding:7px 14px;font-size:14px}
 .btn.sec{background:#fff;color:var(--azul2)}
 .btn.perigo{background:var(--erro);border-color:var(--erro)}
@@ -189,10 +190,7 @@ const SECOES=[
  {id:"s6",t:"Cenário de risco e vulnerabilidades",lead:"Classifique cada evento pela probabilidade de ocorrer e pelo impacto, conforme a matriz de risco do Guia do Ministério da Saúde.",campos:[
   {id:"lacunas",l:"Principais lacunas e vulnerabilidades identificadas",tp:"area",req:1,ajuda:"O que mais fragiliza a resposta do município? Ex.: poucos ACE, falta de leito de referência, demora no hemograma."}],especial:"risco"},
  {id:"s7",t:"Estágios e indicadores",lead:"Os critérios de ativação são os do Plano Estadual da Bahia e não podem ser alterados. O município pode acrescentar subindicadores locais.",campos:[
-  {id:"crise",l:"Deseja prever um cenário de crise (evento combinado)?",tp:"sel",op:SN,req:1},
-  {id:"crise_evento",l:"Evento que caracteriza a crise",tp:"area",cond:["crise","Sim"],ajuda:"Ex.: chuvas intensas e inundações, outra epidemia simultânea, desabastecimento."},
-  {id:"crise_gatilho",l:"Gatilho de ativação",tp:"area",cond:["crise","Sim"]},
-  {id:"crise_acoes",l:"Ações adicionais e articulação com a Defesa Civil",tp:"area",cond:["crise","Sim"]}],especial:"estagios"},
+  ],especial:"estagios"},
  {id:"s8",t:"Ações por componente e estágio",lead:"Cada célula da matriz precisa de ao menos uma ação, com responsável, prazo ou periodicidade e forma de execução.",campos:[],especial:"matriz"},
  {id:"s9",t:"Governança",lead:"Comitê intersetorial, Sala de Situação e Centro de Operações de Emergência.",campos:[
   {id:"comite",l:"Comitê Intersetorial de Arboviroses",tp:"sel",op:["Possui","Em construção","Não possui"],req:1},
@@ -223,6 +221,73 @@ const VERBOS_GEN=["reforçar","intensificar","fortalecer","aumentar","melhorar",
 /* ---------- armazenamento ---------- */
 const CHAVE="pcm_prototipo_v1";
 let DB;
+const SUG_TXT={
+ acolhimento:"Os casos suspeitos são acolhidos por demanda espontânea, sem agendamento, em todas as UBS. Na chegada, o paciente passa por classificação de risco conforme o fluxograma de manejo clínico da dengue do Ministério da Saúde, com prioridade para quem apresenta sinais de alarme. Os casos sem sinais de alarme são acompanhados na própria UBS com o cartão de acompanhamento e retorno programado. Os casos com sinais de alarme ou graves iniciam a hidratação na unidade e são encaminhados conforme o fluxo de regulação.",
+ regulacao:"Os casos com sinais de alarme ou graves são estabilizados no ponto de atendimento e regulados pela central de regulação para o hospital de referência. O transporte é feito pelo SAMU 192 ou pelo transporte sanitário do município, com a hidratação mantida durante o trajeto.",
+ pe_desc:"Os pontos estratégicos, como borracharias, ferros-velhos, cemitérios e depósitos de recicláveis, são visitados a cada 15 dias pelos ACE para pesquisa larvária, remoção ou tratamento de criadouros e orientação aos responsáveis, com registro no sistema de informação do controle vetorial.",
+ bri_desc:"A BRI-Aedes é aplicada em imóveis não residenciais com grande circulação de pessoas, como escolas, unidades de saúde e prédios públicos, por ACE capacitados e com EPI, conforme a orientação técnica do Ministério da Saúde e da SESAB.",
+ comite_comp:"Secretaria Municipal de Saúde (Vigilância em Saúde, Atenção Primária, Endemias e Atenção Especializada); Secretaria de Educação; Secretaria de Infraestrutura e Obras; Secretaria de Meio Ambiente; serviço de limpeza urbana; Defesa Civil; Assistência Social; Assessoria de Comunicação; empresa de saneamento; Conselho Municipal de Saúde.",
+ sala:"A Sala de Situação é coordenada pela Vigilância em Saúde e reúne as coordenações de Vigilância Epidemiológica, Atenção Primária, Endemias, Atenção Especializada, laboratório e comunicação. Ela funciona de forma permanente no estágio de preparação, com reunião mensal, e passa a se reunir semanalmente a partir do estágio de mobilização. Analisa os indicadores do quadro de estágios, os subindicadores municipais e a capacidade da rede, recomenda à gestão a mudança de estágio e divulga boletim epidemiológico semanal.",
+ coe_est:"Alerta",
+ coe_crit:"A Sala de Situação recomenda a ativação do COE municipal quando o município entra no estágio de alerta e a rede mostra sinais de sobrecarga, ou quando um cenário de crise é acionado. A decisão é do(a) Secretário(a) Municipal de Saúde, que formaliza a ativação e a desativação por ato oficial e comunica o NRS Sul.",
+ indicadores:"Proporção de casos notificados encerrados em até 60 dias; tempo médio entre a notificação e a digitação no SINAN; letalidade por dengue entre os casos graves e com sinais de alarme; proporção de óbitos suspeitos investigados no prazo; cobertura de imóveis visitados por ciclo; índice de infestação predial; proporção de ações do plano executadas no estágio vigente.",
+ revisao:"Anual",
+ capacitacoes:"Atenção Primária e Atenção Especializada: manejo clínico e classificação de risco da dengue, antes do período de maior transmissão. Vigilância Epidemiológica: notificação, investigação de óbitos e encerramento oportuno no SINAN, no primeiro trimestre. Endemias: controle vetorial, bloqueio de transmissão e uso seguro de inseticidas, antes do período chuvoso. Laboratório: coleta, acondicionamento e envio de amostras ao LACEN. Comunicação: mensagens por estágio e porta-voz."};
+const EQUIPE_SUG=[["gestao","Gestão"],["ve","Vigilância Epidemiológica"],["lab","Vigilância Laboratorial"],["miv","Manejo Integrado de Vetores"],["aps","Atenção Primária"],["ae","Atenção Especializada"],["com","Comunicação"]];
+const CONT_SUG=[{inst:"Vigilância Epidemiológica municipal"},{inst:"Coordenação da Atenção Primária"},{inst:"Coordenação de Endemias"},{inst:"Hospital de referência para arboviroses"},{inst:"Central de regulação"},{inst:"SAMU 192"},{inst:"Defesa Civil municipal"},{inst:"NRS Sul – apoio institucional (arboviroses)",email:"gtdtv.brsitabuna@gmail.com"},{inst:"LACEN-BA"},{inst:"Comitê Regional de investigação de óbitos por arboviroses"}];
+function semearSug(p,s){if(!editavel(p)||S.user==="admin")return;const ap=p.sugAplic||{};let fazer=false;
+ s.campos.forEach(c=>{if(SUG_TXT[c.id]!==undefined&&!ap[c.id])fazer=true});
+ if(s.id==="s1"&&!ap._equipe)fazer=true;if(s.id==="s11"&&!ap._contatos)fazer=true;
+ if(!fazer)return;
+ mut(q=>{q.sugAplic=q.sugAplic||{};const a=q.sugAplic;
+  s.campos.forEach(c=>{if(SUG_TXT[c.id]===undefined||a[c.id])return;if(vazio(q.d[c.id]))q.d[c.id]=SUG_TXT[c.id];a[c.id]=1});
+  if(s.id==="s1"&&!a._equipe){EQUIPE_SUG.forEach(([k])=>{if(!q.equipe.some(e=>e.comp===k))q.equipe.push({nome:"",cargo:"",comp:k})});a._equipe=1}
+  if(s.id==="s11"&&!a._contatos){CONT_SUG.forEach(x=>{if(!q.contatos.some(y=>(y.inst||"").toLowerCase()===x.inst.toLowerCase()))q.contatos.push({inst:x.inst,nome:"",tel:"",email:x.email||""})});a._contatos=1}})}
+function sugLacunas(p){const d=p.d,L=[];const n=v=>Number(v)||0;
+ if(d.tempo_hemo&&d.tempo_hemo!=="Até 4 horas")L.push(`O resultado do hemograma leva ${d.tempo_hemo.toLowerCase()}, o que atrasa a classificação de risco e o manejo.`);
+ if(!vazio(d.ubs_coleta)&&n(d.ubs_coleta)===0)L.push("Nenhuma UBS faz coleta de exames na própria unidade.");
+ if(!vazio(d.ubs)&&!vazio(d.ubs_coleta)&&n(d.ubs_coleta)>0&&n(d.ubs_coleta)<n(d.ubs))L.push(`Apenas ${n(d.ubs_coleta)} das ${n(d.ubs)} UBS fazem coleta de exames na própria unidade.`);
+ if(d.hor_est==="Não")L.push("Nenhuma unidade funciona em horário estendido.");
+ if(d.cartao==="Não")L.push("O cartão de acompanhamento do paciente com suspeita de dengue não é usado.");
+ if(d.fluxograma==="Não")L.push("O fluxograma de classificação de risco e manejo não está afixado nos pontos de atendimento.");
+ if(!vazio(d.leitos_cl)&&n(d.leitos_cl)===0)L.push("O município não tem leitos clínicos de referência próprios e depende de transferência.");
+ if(!vazio(d.leitos_uti)&&n(d.leitos_uti)===0)L.push("Não há leito de UTI de referência no município.");
+ if(!vazio(d.poltronas)&&n(d.poltronas)<3)L.push("Há poucas poltronas de hidratação para um aumento de casos.");
+ if(d.rg&&d.rg!=="Digital e atualizado")L.push(`O reconhecimento geográfico está ${d.rg==="Não possui"?"ausente":d.rg.toLowerCase()}, o que dificulta o planejamento das visitas e do bloqueio.`);
+ if(!vazio(d.ace)&&!vazio(d.ace_ins)&&n(d.ace_ins)<n(d.ace))L.push(`Apenas ${n(d.ace_ins)} dos ${n(d.ace)} ACE estão capacitados e com insalubridade para o controle químico.`);
+ if(!vazio(d.populacao)&&!vazio(d.ace)&&n(d.ace)>0&&n(d.populacao)/n(d.ace)>3000)L.push(`Há cerca de ${Math.round(n(d.populacao)/n(d.ace)).toLocaleString("pt-BR")} habitantes por ACE.`);
+ if(!vazio(d.iip)&&n(d.iip)>=4)L.push(`O último índice de infestação predial foi de ${String(d.iip).replace(".",",")}%, em situação de risco.`);else if(!vazio(d.iip)&&n(d.iip)>=1)L.push(`O último índice de infestação predial foi de ${String(d.iip).replace(".",",")}%, em situação de alerta.`);
+ if(d.ovitrampas==="Não")L.push("O município não monitora o vetor por ovitrampas.");
+ if(!vazio(d.cob_aps)&&n(d.cob_aps)<80)L.push(`A cobertura da Atenção Primária é de ${d.cob_aps}%.`);
+ if(d.comite==="Não possui")L.push("O município não tem Comitê Intersetorial de Arboviroses instituído.");
+ return L}
+function inserirLacunas(){const p=plano();const L=sugLacunas(p).filter(t=>!(p.d.lacunas||"").includes(t));if(!L.length)return;mut(q=>{q.d.lacunas=((q.d.lacunas||"").trim()?(q.d.lacunas.trim()+" "):"")+L.join(" ")});render()}
+const SUB_SUG=[
+ {nome:"Aumento de atendimentos por síndrome febril",regra:"Aumento de 30% ou mais nos atendimentos por síndrome febril aguda na UPA, no pronto atendimento ou nas UBS em relação à média das 4 semanas anteriores, por 2 semanas seguidas",fonte:"Registros de atendimento (e-SUS APS, UPA)",est:"M"},
+ {nome:"Índice de infestação predial elevado",regra:"Índice de infestação predial (IIP) igual ou maior que 4% no último LIRAa ou LIA, em qualquer estrato",fonte:"LIRAa ou LIA, Endemias",est:"M"},
+ {nome:"Caso autóctone de chikungunya ou zika",regra:"1 caso confirmado com local provável de infecção no município, sem circulação nas 8 semanas anteriores",fonte:"SINAN, LACEN",est:"M"},
+ {nome:"Casos com sinais de alarme ou graves",regra:"2 ou mais casos de dengue com sinais de alarme ou dengue grave notificados na mesma semana epidemiológica",fonte:"SINAN, notificação imediata",est:"A"},
+ {nome:"Óbito suspeito por arbovirose",regra:"1 óbito suspeito por dengue, chikungunya ou zika em investigação",fonte:"SINAN, SIM, Comitê Regional",est:"A"},
+ {nome:"Ocupação dos leitos de referência",regra:"Ocupação dos leitos de referência para arboviroses acima de 80% por 7 dias seguidos",fonte:"Hospital de referência, central de regulação",est:"E"}];
+const CRISES_SUG=[
+ {evento:"Chuvas intensas, enchentes ou deslizamentos durante o período de transmissão, com desalojados, acúmulo de água parada e dano a unidades de saúde ou a vias de acesso.",
+  gatilho:"Alerta de chuvas intensas emitido pela Defesa Civil ou pelo INMET para o município, ou decretação de situação de emergência, com o município em estágio de mobilização ou superior.",
+  acoes:"Acionar a Defesa Civil pelo comitê intersetorial para mapear áreas alagadas, abrigos e unidades afetadas. Inspecionar abrigos e áreas atingidas logo após a baixa das águas, com eliminação de criadouros e recolhimento de entulho. Garantir atendimento de síndrome febril nos abrigos ou referência para a UBS mais próxima. Reorganizar rotas de transporte de pacientes e de amostras quando houver vias interditadas. Reforçar a comunicação sobre limpeza de quintais e recipientes após as chuvas."},
+ {evento:"Interrupção prolongada do abastecimento de água em bairros ou distritos, com armazenamento domiciliar em tonéis, baldes e caixas sem vedação.",
+  gatilho:"Interrupção do abastecimento por mais de 72 horas em pelo menos um bairro ou distrito, comunicada pela empresa de saneamento ou identificada pela vigilância, com o município em estágio de mobilização ou superior.",
+  acoes:"Acionar a empresa de saneamento e a Defesa Civil pelo comitê intersetorial para mapear as áreas afetadas e a previsão de normalização. Priorizar as visitas dos ACE nessas áreas, com vedação e tratamento dos depósitos. Articular a distribuição de água por carro-pipa com armazenamento seguro e a entrega de capas para tonéis. Garantir água para UBS, UPA e hospital, para hidratação e higiene. Intensificar a comunicação local sobre como guardar água sem formar criadouros."},
+ {evento:"Falta de insumos e medicamentos essenciais à assistência ou ao controle vetorial durante o aumento de casos, como sais de reidratação oral, soro fisiológico, testes, larvicida ou inseticida.",
+  gatilho:"Estoque de qualquer insumo crítico abaixo do consumo previsto para 15 dias, com o município em estágio de alerta ou de situação de epidemia.",
+  acoes:"Solicitar reposição emergencial ao NRS Sul e à SESAB. Remanejar estoques entre as unidades do município e articular empréstimo com municípios vizinhos. Usar a compra emergencial quando prevista na legislação. Pedir apoio logístico da Defesa Civil para transporte, se necessário. Informar as unidades sobre o fluxo alternativo enquanto durar a falta."},
+ {evento:"Introdução de sorotipo do vírus da dengue sem circulação recente no município, com população suscetível e maior risco de casos graves.",
+  gatilho:"Identificação pelo LACEN de sorotipo sem registro no município nos últimos anos, ou sua circulação confirmada em município vizinho da região.",
+  acoes:"Intensificar a coleta de amostras para sorotipagem conforme orientação do LACEN. Reforçar com as equipes da APS e da urgência a detecção precoce dos sinais de alarme e a hidratação oportuna. Rever a disponibilidade de leitos de referência com a regulação. Priorizar o bloqueio de transmissão nas áreas dos primeiros casos. Emitir alerta às unidades e à população."},
+ {evento:"Circulação simultânea de duas arboviroses, ou de uma arbovirose com outra epidemia, como síndrome gripal, sobrecarregando a rede de urgência e os leitos.",
+  gatilho:"Dois agravos ao mesmo tempo em estágio de alerta ou superior, ou ocupação dos leitos de referência acima de 80% por mais de uma semana.",
+  acoes:"Ativar ou ampliar a Sala de Situação com os dois agravos. Abrir pontos extras de atendimento e ampliar o horário das UBS. Separar fluxos de atendimento quando possível. Solicitar apoio de leitos ao NRS Sul e à central de regulação. Unificar a comunicação à população sobre sinais de alarme de cada doença."},
+ {evento:"Evento de massa durante o período de transmissão, como carnaval, festas juninas ou micaretas, com chegada de visitantes e aglomeração.",
+  gatilho:"Evento com público estimado acima da capacidade habitual do município, realizado com o município em estágio de mobilização ou superior.",
+  acoes:"Inspecionar e tratar criadouros nos locais do evento e no entorno antes da sua realização. Planejar posto de atendimento com hidratação no local, articulado com a organização e o SAMU. Reforçar a notificação e a vigilância nas semanas seguintes ao evento. Fazer campanha de comunicação voltada a moradores e visitantes."}];
 function novoPlano(m){return {mun:m,status:"elaboracao",versao:1,d:{},equipe:[],epi:{},risco:{},sub:[],acoes:[],pact:{},contatos:[],anexos:[],coment:[],hist:[{q:"Sistema",o:"Plano criado",t:agora()}],cms:{},termos:{},atual:agora(),versoes:[]}}
 
 /* ---------- biblioteca de documentos norteadores ---------- */
@@ -308,6 +373,10 @@ function validar(p){const r=[];
   if(!a.est.length)r.push({t:"b",s:"s8",m:`${rot} sem estágio marcado`});
   ["resp","quando","como"].forEach(f=>{if(vazio(a[f]))r.push({t:"b",s:"s8",m:`${rot} sem ${{resp:"responsável",quando:"prazo ou periodicidade",como:"forma de execução"}[f]}`})});
   avisosAcao(a,p).forEach(m=>r.push({t:"a",s:"s8",m:`${rot}: ${m}`}))});
+ SECOES.forEach(s=>s.campos.forEach(c=>{if(SUG_TXT[c.id]!==undefined&&c.tp!=="sel"&&visivel(c,p)&&p.d[c.id]===SUG_TXT[c.id])r.push({t:"a",s:s.id,m:`Texto sugerido ainda sem revisão: ${c.l}`})}));
+ p.contatos.forEach(x=>{if(!vazio(x.inst)&&vazio(x.tel)&&vazio(x.email))r.push({t:"a",s:"s11",m:`Contato sem telefone nem e-mail: ${x.inst}`})});
+ p.sub.forEach((x,i)=>{if(x.sug)r.push({t:"a",s:"s7",m:`Subindicador "${x.nome}" ainda é a sugestão original: confirme que o município consegue medi-lo, ajuste ou exclua`});if(!x.sug&&(vazio(x.nome)||vazio(x.regra)))r.push({t:"a",s:"s7",m:`Subindicador ${i+1} sem nome ou sem regra de ativação`})});
+ (p.crises||[]).forEach((x,i)=>{if(vazio(x.evento)||vazio(x.gatilho))r.push({t:"b",s:"s7",m:`Cenário de crise ${i+1} sem evento ou sem gatilho`});if(x.sug)r.push({t:"a",s:"s7",m:`Cenário de crise ${i+1} ainda é a sugestão original: revise, ajuste à realidade local ou exclua`})});
  if(p.d.comite==="Possui"&&(vazio(p.d.comite_ato)||vazio(p.d.comite_comp)))r.push({t:"a",s:"s9",m:"Comitê informado como existente sem ato de criação ou composição"});
  if(Number(p.d.ubs_coleta)===0&&!vazio(p.d.ubs_coleta)&&p.acoes.some(a=>a.comp==="aps"&&/coleta/i.test(a.oque+" "+a.como)&&!/laborat|refer/i.test(a.como)))r.push({t:"a",s:"s8",m:"Há ação de coleta na UBS, mas nenhuma UBS faz coleta hoje. Indique como a estrutura será providenciada."});
  if(p.d.tempo_hemo&&p.d.tempo_hemo!=="Até 4 horas"&&!p.acoes.some(a=>/hemograma/i.test(a.oque)))r.push({t:"a",s:"s8",m:"O hemograma hoje leva mais de 4 horas e não há ação prevista para reduzir esse tempo."});
@@ -320,9 +389,9 @@ function avisosAcao(a,p){const m=[];const o=(a.oque||"").trim().toLowerCase();co
  if((a.comp==="aps"||a.comp==="ae")&&/digita|sinan|encerramento|boletim epidemiol/i.test(a.oque))m.push("parece ação de vigilância registrada na assistência");
  if((a.como||"").length>400)m.push("forma de execução muito longa; descreva o fluxo detalhado em anexo");
  return m}
-function progresso(p,sid){if(sid==="s11")return p.contatos.length?1:0;const s=SECN[sid];const pend=validar(p).filter(x=>x.s===sid&&x.t==="b").length;
+function progresso(p,sid){if(sid==="s11")return p.contatos.some(x=>!vazio(x.tel)||!vazio(x.email))?1:0;const s=SECN[sid];const pend=validar(p).filter(x=>x.s===sid&&x.t==="b").length;
  let total=s.campos.filter(c=>c.req&&visivel(c,p)).length;
- if(sid==="s1")total+=7;if(sid==="s4")total+=15;if(sid==="s6")total+=EVENTOS.length;if(sid==="s8")total+=28+7;
+ if(sid==="s1")total+=7;if(sid==="s4")total+=15;if(sid==="s6")total+=EVENTOS.length;if(sid==="s7")total+=(p.crises||[]).length;if(sid==="s8")total+=28+7;
  if(!total)return 1;return Math.max(0,(total-pend)/total)}
 
 /* ---------- renderização ---------- */
@@ -403,11 +472,14 @@ function campoHTML(c,p,dis){if(!visivel(c,p))return "";const v=p.d[c.id]??"";let
  if(c.tp==="area")inp=`<textarea ${at} placeholder="Escreva em frases completas. Este texto entra no plano como estiver escrito.">${esc(v)}</textarea>`;
  else if(c.tp==="sel")inp=`<select ${at}><option value=""></option>${c.op.map(o=>`<option ${v===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
  else inp=`<input type="${c.tp==="num"?"number":c.tp==="email"?"email":c.tp==="date"?"date":"text"}" ${c.tp==="num"?'min="0" step="any"':""} value="${esc(v)}" ${at}>`;
- return `<div class="campo"><label>${esc(c.l)} ${c.req?'<span class="req">*</span>':""}</label>${c.ajuda?`<div class="ajuda">${esc(c.ajuda)}</div>`:""}${inp}${c.fonte?`<div class="fonte">Onde encontrar: ${esc(c.fonte)}</div>`:""}${preHTML(c,p)}${notaInline(p,"f:"+c.id)}</div>`}
+ return `<div class="campo"><label>${esc(c.l)} ${c.req?'<span class="req">*</span>':""}</label>${c.ajuda?`<div class="ajuda">${esc(c.ajuda)}</div>`:""}${inp}${c.fonte?`<div class="fonte">Onde encontrar: ${esc(c.fonte)}</div>`:""}${preHTML(c,p)}${SUG_TXT[c.id]!==undefined&&v===SUG_TXT[c.id]?`<div class="pre">${c.tp==="sel"?"Opção sugerida pela plataforma. Confirme ou escolha outra.":"Texto sugerido pela plataforma. Revise, ajuste à realidade local ou apague."}</div>`:""}${c.id==="lacunas"?lacunasBox(p,dis):""}${notaInline(p,"f:"+c.id)}</div>`}
+function lacunasBox(p,dis){const L=sugLacunas(p);if(!L.length)return `<div class="ajuda" style="margin-top:6px">Quando as seções 2 a 5 estiverem preenchidas, a plataforma sugere aqui as lacunas que aparecem nos dados.</div>`;
+ const novas=L.filter(t=>!(p.d.lacunas||"").includes(t));
+ return `<div class="legenda" style="margin-top:8px"><b>Lacunas sugeridas a partir dos dados do plano</b><ul style="margin:6px 0 8px 18px">${L.map(t=>`<li>${esc(t)}${(p.d.lacunas||"").includes(t)?' <span class="ajuda">(já incluída)</span>':""}</li>`).join("")}</ul>${dis||!novas.length?"":`<button class="btn peq sec" onclick="inserirLacunas()">Inserir ${novas.length===1?"a lacuna":"as "+novas.length+" lacunas"} no texto</button> `}<span class="ajuda">Depois de inserir, edite, apague as que não se aplicam e acrescente outras.</span></div>`}
 function setD(id,v){const p=plano();if(!editavel(p))return;p.d[id]=v;p.atual=agora();salvar();
  const temCond=SECOES.some(s=>s.campos.some(c=>c.cond&&c.cond[0]===id));if(temCond)render();else atualizaMenu()}
 function atualizaMenu(){const n=document.querySelector("nav.lateral");if(n){const t=document.createElement("div");t.innerHTML=menu(plano());n.replaceWith(t.firstChild)}}
-function telaSecao(p,s){const dis=!editavel(p);const i=SECOES.indexOf(s);
+function telaSecao(p,s){semearSug(p,s);const dis=!editavel(p);const i=SECOES.indexOf(s);
  let h=`<h2>${i+1}. ${esc(s.t)}</h2><p class="lead">${esc(s.lead)}</p>`+avisoStatus(p)+comentarios(p,s.id)+apoioSecao(s.id);
  const pend=validar(p).filter(x=>x.s===s.id);
  if(pend.length)h+=`<div class="cartao"><h3>Pendências desta seção (${pend.length})</h3><ul class="pend">${pend.slice(0,8).map(x=>`<li><span class="tag-${x.t}">${x.t==="b"?"Bloqueio":"Aviso"}</span>${esc(x.m)}</li>`).join("")}${pend.length>8?`<li>… e mais ${pend.length-8}</li>`:""}</ul></div>`;
@@ -459,13 +531,34 @@ const ESPECIAL={
  epi(p,dis){let h=`<div class="cartao"><h3>Série histórica de casos prováveis e óbitos</h3><p class="ajuda">Fonte: SINAN, painel de monitoramento da SESAB. Sete anos, a mesma série do diagrama de controle.</p><div class="pre">${epiPreTxt(p)}</div><div style="overflow-x:auto"><table><tr><th>Ano</th><th>Dengue prováveis *</th><th>Dengue graves e com sinais de alarme</th><th>Óbitos dengue</th><th>Chikungunya prováveis *</th><th>Óbitos chikungunya</th><th>Zika prováveis *</th></tr>`;
   ANOS.forEach(a=>{const x=p.epi[a]||{};h+=`<tr><td><b>${a}</b></td>${["den","den_g","den_o","chi","chi_o","zik"].map(k=>`<td><input type="number" min="0" ${dis?"disabled":""} value="${esc(x[k])}" onchange="setEpi(${a},'${k}',this.value)"></td>`).join("")}</tr>`});
   return h+`</table></div></div>`},
- risco(p,dis){let h=`<div class="cartao"><h3>Matriz de risco</h3><p class="ajuda">Probabilidade: de 1 (muito improvável) a 5 (frequente). Impacto: de E (muito baixo) a A (muito grave). Fonte: Guia para Elaboração de Planos de Contingência (MS, 2024).</p><table><tr><th>Evento</th><th>Probabilidade *</th><th>Impacto *</th><th>Nível</th></tr>`;
-  EVENTOS.forEach(e=>{const x=p.risco[e]||{};const n=nivel(x);h+=`<tr><td>${esc(e)}</td><td><select ${dis?"disabled":""} onchange="setRisco('${esc(e)}','p',this.value)"><option></option>${PROB.map(o=>`<option ${x.p===o?"selected":""}>${o}</option>`).join("")}</select></td><td><select ${dis?"disabled":""} onchange="setRisco('${esc(e)}','i',this.value)"><option></option>${IMP.map(o=>`<option ${x.i===o?"selected":""}>${o}</option>`).join("")}</select></td><td>${n?`<span class="selo" style="background:${n[1]};color:#fff">${n[0]}</span>`:""}</td></tr>`});
+ risco(p,dis){let h=`<div class="cartao"><h3>Matriz de risco</h3><p class="ajuda">Classifique cada evento em grupo, com todas as coordenações. A probabilidade indica com que frequência o evento acontece; o impacto, o tamanho do dano se ele acontecer.</p>
+<details class="legenda" open><summary><b>Legenda: como classificar</b></summary><div class="leg-grade">
+<div><table class="leg"><tr><th colspan="2">Probabilidade</th></tr>
+<tr><td><b>5</b> Frequente</td><td>Pode ocorrer semanalmente</td></tr>
+<tr><td><b>4</b> Ocasional</td><td>Pode ocorrer mensalmente</td></tr>
+<tr><td><b>3</b> Remota</td><td>Pode ocorrer mais de uma vez no ano</td></tr>
+<tr><td><b>2</b> Improvável</td><td>Pode ocorrer uma vez no ano</td></tr>
+<tr><td><b>1</b> Muito improvável</td><td>Não é provável que ocorra</td></tr></table></div>
+<div><table class="leg"><tr><th colspan="2">Impacto</th></tr>
+<tr><td><b>A</b> Muito grave</td><td>Consequências irreversíveis ou com custos inviáveis</td></tr>
+<tr><td><b>B</b> Grave</td><td>Reversíveis a curto e médio prazos, com custos altos</td></tr>
+<tr><td><b>C</b> Moderado</td><td>Reversíveis a curto e médio prazos, com custos baixos</td></tr>
+<tr><td><b>D</b> Baixo</td><td>Reversíveis, com custos pouco significativos</td></tr>
+<tr><td><b>E</b> Muito baixo</td><td>Consequências pouco significativas</td></tr></table></div></div>
+<p class="fonte">Fonte: Brasil, Ministério da Saúde. Guia para elaboração de planos de contingência, 2024, Quadros 1 e 2 (adaptados da ABNT, 2018).</p>
+<p class="ajuda"><b>Para decidir o impacto, pergunte:</b> o evento pode gerar casos graves ou óbitos? Quantas pessoas e quais grupos seriam atingidos? A rede dá conta com o que já tem? Em quanto tempo e a que custo a situação se reverte? Óbito é consequência irreversível, por isso um evento que pode levar a óbitos tende a ficar em A ou B.</p>
+<p class="ajuda"><b>Nível:</b> calculado pela plataforma para ajudar a priorizar, multiplicando a probabilidade (1 a 5) pelo peso do impacto (E = 1 a A = 5). <span class="selo" style="background:#2e7d32;color:#fff">Baixo</span> até 4, <span class="selo" style="background:#e06c00;color:#fff">Moderado</span> de 5 a 9, <span class="selo" style="background:#c62828;color:#fff">Alto</span> de 10 a 14 e <span class="selo" style="background:#8e0000;color:#fff">Extremo</span> a partir de 15. Quanto maior o nível, mais cedo as ações precisam estar prontas.</p></details>
+<p class="ajuda">A coluna da direita traz uma sugestão de classificação com a justificativa. Ela é um ponto de partida para a discussão: o grupo decide se usa, ajusta ou classifica de outro jeito.</p><table><tr><th>Evento</th><th>Probabilidade *</th><th>Impacto *</th><th>Nível</th><th style="width:30%">Sugestão da plataforma</th></tr>`;
+  EVENTOS.forEach(e=>{const x=p.risco[e]||{};const n=nivel(x);h+=`<tr><td>${esc(e)}</td><td><select ${dis?"disabled":""} onchange="setRisco('${esc(e)}','p',this.value)"><option></option>${PROB.map(o=>`<option ${x.p===o?"selected":""}>${o}</option>`).join("")}</select></td><td><select ${dis?"disabled":""} onchange="setRisco('${esc(e)}','i',this.value)"><option></option>${IMP.map(o=>`<option ${x.i===o?"selected":""}>${o}</option>`).join("")}</select></td><td>${n?`<span class="selo" style="background:${n[1]};color:#fff">${n[0]}</span>`:""}</td><td>${(()=>{const g=sugRisco(p,e);if(!g)return "";const cod=(g.p||"?")+g.i;const igual=g.p&&x.p&&x.i&&x.p[0]===g.p&&x.i[0]===g.i;return `<div style="display:flex;gap:8px;align-items:center"><b style="font-size:15px">${cod}</b>${dis||igual?(igual?'<span class="ajuda">em uso</span>':""):`<button class="btn peq sec" onclick="usarSugRisco('${esc(e)}')">Usar sugestão</button>`}</div><div class="ajuda" style="font-size:12px;margin-top:4px">${esc(g.t)}</div>`})()}</td></tr>`});
   return h+`</table></div>`},
  estagios(p,dis){let h=`<div class="cartao"><h3>Critérios de ativação (somente leitura)</h3><div style="overflow-x:auto"><table><tr><th>Estágio</th><th>Dengue</th><th>Chikungunya</th><th>Zika</th></tr>${EST.map(([e,n])=>`<tr><td><span class="est ${e}">${n}</span></td>${CRIT[e].map(t=>`<td style="font-size:13px">${esc(t)}</td>`).join("")}</tr>`).join("")}</table></div><p class="fonte">Fonte: Bahia, Plano Estadual de Contingência das Arboviroses 2025/2026, Quadro 1.</p></div>`;
-  h+=`<div class="cartao"><h3>Subindicadores municipais</h3><p class="ajuda">Opcional. Ex.: caso autóctone de chikungunya, aumento de atendimentos por síndrome febril, ocupação de leitos de referência.</p>`;
-  p.sub.forEach((x,i)=>{h+=`<div class="lista-item" style="grid-template-columns:1.4fr 2fr 1.2fr 1fr auto"><div><label class="ajuda">Nome</label><input type="text" ${dis?"disabled":""} value="${esc(x.nome)}" onchange="setL('sub',${i},'nome',this.value)"></div><div><label class="ajuda">Regra de ativação</label><input type="text" ${dis?"disabled":""} value="${esc(x.regra)}" onchange="setL('sub',${i},'regra',this.value)"></div><div><label class="ajuda">Fonte</label><input type="text" ${dis?"disabled":""} value="${esc(x.fonte)}" onchange="setL('sub',${i},'fonte',this.value)"></div><div><label class="ajuda">Estágio</label><select ${dis?"disabled":""} onchange="setL('sub',${i},'est',this.value)">${EST.map(([e,n])=>`<option value="${e}" ${x.est===e?"selected":""}>${n}</option>`).join("")}</select></div>${dis?"":`<button class="btn peq sec" onclick="delL('sub',${i})">Remover</button>`}</div>`});
-  if(!dis)h+=`<button class="btn peq" onclick="addL('sub',{nome:'',regra:'',fonte:'',est:'M'})">+ Adicionar subindicador</button>`;return h+`</div>`},
+  if(!p.subIni&&!dis&&S.user!=="admin")mut(iniciarSub);
+  h+=`<div class="cartao"><h3>Subindicadores municipais</h3><p class="ajuda">Opcionais. Complementam os critérios estaduais com sinais locais que antecipam a mudança de estágio. Os itens abaixo são sugestões dos subindicadores mais usados: mantenha os que o município consegue medir toda semana, ajuste os números à realidade local, exclua os demais e acrescente outros.</p>`;
+  p.sub.forEach((x,i)=>{h+=`${x.sug?'<div style="margin-top:8px"><span class="pre" style="display:inline-block">sugestão, revise</span></div>':""}<div class="lista-item" style="grid-template-columns:1.4fr 2fr 1.2fr 1fr auto"><div><label class="ajuda">Nome</label><input type="text" ${dis?"disabled":""} value="${esc(x.nome)}" onchange="setSub(${i},'nome',this.value)"></div><div><label class="ajuda">Regra de ativação</label><input type="text" ${dis?"disabled":""} value="${esc(x.regra)}" onchange="setSub(${i},'regra',this.value)"></div><div><label class="ajuda">Fonte</label><input type="text" ${dis?"disabled":""} value="${esc(x.fonte)}" onchange="setSub(${i},'fonte',this.value)"></div><div><label class="ajuda">Estágio</label><select ${dis?"disabled":""} onchange="setSub(${i},'est',this.value)">${EST.map(([e,n])=>`<option value="${e}" ${x.est===e?"selected":""}>${n}</option>`).join("")}</select></div>${dis?"":`<button class="btn peq sec" onclick="delL('sub',${i})">Remover</button>`}</div>`});
+  if(!dis){const fora=SUB_SUG.map((x,j)=>[x,j]).filter(([x])=>!p.sub.some(y=>y.nome===x.nome));
+   h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button class="btn peq" onclick="addL('sub',{nome:'',regra:'',fonte:'',est:'M'})">+ Adicionar subindicador</button>${fora.length?`<select id="sub_sug" style="max-width:380px"><option value="">Recolocar uma sugestão excluída…</option>${fora.map(([x,j])=>`<option value="${j}">${esc(x.nome)}</option>`).join("")}</select><button class="btn peq sec" onclick="const j=document.getElementById('sub_sug').value;if(j!=='')addL('sub',{...SUB_SUG[+j],sug:1})">Recolocar</button>`:""}</div>`}
+  h+=`</div>`;
+  return h+crisesHTML(p,dis)},
  matriz(p,dis){let h=`<div class="cartao"><h3>Matriz de ações</h3><p class="ajuda">Clique numa célula para ver, incluir ou editar as ações. Células em vermelho ainda não têm ação.</p><div style="overflow-x:auto"><table class="matriz"><tr><th>Componente</th>${EST.map(([e,n])=>`<th><span class="est ${e}">${n}</span></th>`).join("")}</tr>`;
   COMP.forEach(([k,n])=>{h+=`<tr><td><b>${n}</b></td>${EST.map(([e])=>{const q=p.acoes.filter(a=>a.comp===k&&a.est.includes(e)).length;return `<td class="cel ${q?"":"vazio"}" onclick="abrirCel('${k}','${e}')"><div class="n">${q}</div>${q===1?"ação":"ações"}</td>`}).join("")}</tr>`});
   h+=`</table></div></div><div class="cartao"><h3>Responsável pela pactuação de cada componente</h3><p class="ajuda">Como o acesso é único por município, registre quem respondeu pelas ações de cada área.</p><table><tr><th>Componente</th><th>Nome *</th><th>Cargo</th></tr>${COMP.map(([k,n])=>{const x=p.pact[k]||{};return `<tr><td>${n}</td><td><input type="text" ${dis?"disabled":""} value="${esc(x.nome)}" onchange="setPact('${k}','nome',this.value)"></td><td><input type="text" ${dis?"disabled":""} value="${esc(x.cargo)}" onchange="setPact('${k}','cargo',this.value)"></td></tr>`}).join("")}</table></div>`;
@@ -479,10 +572,47 @@ const ESPECIAL={
   h+=`</div><div class="cartao"><h3>Algoritmo de decisão</h3><p>Gerado automaticamente a partir dos estágios e das ações do plano. Aparece no documento final.</p></div>`;return h}};
 function nivel(x){if(!x||!x.p||!x.i)return null;const pr=Number(x.p[0]),im=IMP.indexOf(x.i)+1;const v=pr*im;return v>=15?["Extremo","#8e0000"]:v>=10?["Alto","#c62828"]:v>=5?["Moderado","#e06c00"]:["Baixo","#2e7d32"]}
 function mut(f){const p=plano();if(!editavel(p))return;f(p);p.atual=agora();salvar()}
+function iniciarSub(p){if(p.subIni)return;p.subIni=1;SUB_SUG.forEach(x=>{if(!p.sub.some(y=>y.nome===x.nome))p.sub.push({...x,sug:1})})}
+function setSub(i,f,v){mut(p=>{p.sub[i][f]=v;delete p.sub[i].sug});atualizaMenu()}
+function iniciarCrises(p){if(p.crises)return;const d=p.d||{};
+ p.crises=CRISES_SUG.map(x=>({...x,sug:1}));
+ if(d.crise==="Sim"&&!vazio(d.crise_evento))p.crises.unshift({evento:d.crise_evento||"",gatilho:d.crise_gatilho||"",acoes:d.crise_acoes||""})}
+function crisesHTML(p,dis){if(!p.crises&&!dis&&S.user!=="admin")mut(iniciarCrises);const L=p.crises||[];
+ let h=`<div class="cartao" id="x_crises"><h3>Cenários de crise (eventos combinados)</h3><p class="ajuda">Situações em que a epidemia coincide com outro evento que compromete a resposta. Os cenários abaixo são sugestões dos eventos mais comuns. Mantenha os que se aplicam ao município, ajuste o texto e os números dos gatilhos à realidade local, exclua os que não se aplicam e acrescente outros. Se nenhum se aplicar, exclua todos.</p>`;
+ if(!L.length)h+=`<p><i>Nenhum cenário de crise previsto.</i></p>`;
+ L.forEach((x,i)=>{h+=`<div class="crise" style="border:1px solid var(--linha);border-radius:10px;padding:12px 14px;margin:10px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Cenário ${i+1}${x.sug?' <span class="pre" style="display:inline-block;margin:0 0 0 6px">sugestão, revise</span>':""}</b>${dis?"":`<button class="btn peq sec" onclick="if(confirm('Excluir o cenário ${i+1}?'))delL('crises',${i})">Excluir</button>`}</div>
+  <label class="ajuda">Evento que caracteriza a crise</label><textarea rows="2" ${dis?"disabled":""} onchange="setCr(${i},'evento',this.value)">${esc(x.evento)}</textarea>
+  <label class="ajuda">Gatilho de ativação</label><textarea rows="2" ${dis?"disabled":""} onchange="setCr(${i},'gatilho',this.value)">${esc(x.gatilho)}</textarea>
+  <label class="ajuda">Ações adicionais e articulação com a Defesa Civil</label><textarea rows="4" ${dis?"disabled":""} onchange="setCr(${i},'acoes',this.value)">${esc(x.acoes)}</textarea></div>`});
+ if(!dis){const fora=CRISES_SUG.map((x,j)=>[x,j]).filter(([x])=>!L.some(y=>y.evento===x.evento));
+  h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn peq" onclick="addL('crises',{evento:'',gatilho:'',acoes:''})">+ Novo cenário em branco</button>${fora.length?`<select id="cr_sug" style="max-width:420px"><option value="">Recolocar uma sugestão excluída…</option>${fora.map(([x,j])=>`<option value="${j}">${esc(x.evento.slice(0,70))}…</option>`).join("")}</select><button class="btn peq sec" onclick="const j=document.getElementById('cr_sug').value;if(j!=='')addL('crises',{...CRISES_SUG[+j],sug:1})">Recolocar</button>`:""}</div>`}
+ return h+`</div>`}
+function setCr(i,f,v){mut(p=>{p.crises[i][f]=v;delete p.crises[i].sug});atualizaMenu()}
 function setL(l,i,f,v){mut(p=>{p[l][i][f]=v});atualizaMenu()}
 function addL(l,o){mut(p=>p[l].push(o));render()}
 function delL(l,i){mut(p=>p[l].splice(i,1));render()}
 function setEpi(a,k,v){mut(p=>{p.epi[a]=p.epi[a]||{};p.epi[a][k]=v});atualizaMenu()}
+function sugRisco(p,e){const pop=Number(p.d.populacao)||0;
+ const ok=k=>ANOS.every(a=>!vazio((p.epi[a]||{})[k]));
+ const altos=k=>ANOS.filter(a=>pop&&Number((p.epi[a]||{})[k])*1e5/pop>=300).length;
+ const probAlta=n=>n>=5?5:n>=3?4:n>=1?3:2;
+ const obitos=k=>ANOS.reduce((t,a)=>t+(Number((p.epi[a]||{})[k])||0),0);
+ const semSerie="Preencha a série histórica e a população para a plataforma sugerir a probabilidade.";
+ if(e==="Epidemia de dengue"||e==="Epidemia de chikungunya"){const k=e.includes("dengue")?"den":"chi",ko=k+"_o",nome=e.includes("dengue")?"dengue":"chikungunya";
+  const ob=obitos(ko);const i=ob>0?"A":"B";
+  const ti=ob>0?`Impacto A porque houve ${ob} ${ob===1?"óbito":"óbitos"} por ${nome} na série.`:`Impacto B porque a doença pode evoluir para formas graves e óbito, com custos altos para reverter.`;
+  if(!pop||!ok(k))return {p:"",i,t:semSerie+" "+ti};
+  const n=altos(k);return {p:String(probAlta(n)),i,t:`Em ${n} dos ${ANOS.length} anos da série, a incidência de ${nome} foi alta (300 ou mais casos prováveis por 100 mil habitantes). ${ti}`}}
+ if(e==="Circulação de zika em gestantes"){if(!ok("zik"))return {p:"",i:"A",t:"Preencha os casos prováveis de zika na série para a plataforma sugerir a probabilidade. Impacto A porque a infecção na gestação pode causar síndrome congênita, que é irreversível."};
+  const n=ANOS.filter(a=>Number((p.epi[a]||{}).zik)>0).length;return {p:String(n>=3?3:n>=1?2:1),i:"A",t:`Houve casos prováveis de zika em ${n} dos ${ANOS.length} anos da série. Impacto A porque a infecção na gestação pode causar síndrome congênita, que é irreversível.`}}
+ if(e==="Chuvas intensas e inundações")return {p:"3",i:"C",t:"Sugestão genérica, sem dado público automático. Ajuste com o histórico da Defesa Civil: se o município tem alagamentos quase todo ano no período chuvoso, a probabilidade sobe. O impacto sobe para B se as chuvas costumam isolar localidades ou atingir unidades de saúde."};
+ if(e==="Desabastecimento de insumos ou medicamentos")return {p:"2",i:"B",t:"Sugestão genérica. Suba a probabilidade se houve falta de sais de reidratação, soro, testes ou inseticida nas últimas epidemias. Impacto B porque a falta atrasa a hidratação e o controle vetorial, com custos altos para repor às pressas."};
+ if(e==="Sobrecarga da rede de urgência e dos leitos"){const d=sugRisco(p,"Epidemia de dengue"),c=sugRisco(p,"Epidemia de chikungunya");const pr=Math.max(Number(d.p)||0,Number(c.p)||0);
+  const sl=vazio(p.d.leitos_cl)||Number(p.d.leitos_cl)===0;const i=sl?"A":"B";
+  const ti=sl?"Impacto A porque o município não informou leitos de referência próprios e depende de transferência.":"Impacto B porque a sobrecarga atrasa o atendimento dos casos graves.";
+  return {p:pr?String(pr):"",i,t:(pr?"Probabilidade igual à maior entre as epidemias de dengue e chikungunya, porque a sobrecarga acompanha as epidemias. ":semSerie+" ")+ti}}
+ return null}
+function usarSugRisco(e){const p=plano();const g=sugRisco(p,e);if(!g)return;mut(q=>{q.risco[e]=q.risco[e]||{};if(g.p)q.risco[e].p=PROB.find(o=>o[0]===g.p);q.risco[e].i=IMP.find(o=>o[0]===g.i)});render()}
 function setRisco(e,k,v){mut(p=>{p.risco[e]=p.risco[e]||{};p.risco[e][k]=v});render()}
 function setPact(k,f,v){mut(p=>{p.pact[k]=p.pact[k]||{};p.pact[k][f]=v});atualizaMenu()}
 
@@ -642,7 +772,10 @@ function montarDoc(p){let q=0;
  h+=`<h2>8 Estágios operacionais e indicadores</h2>`+P(`O município adota os quatro estágios de resposta do Plano Estadual de Contingência das Arboviroses da Bahia, que são preparação, mobilização, alerta e situação de epidemia. A mudança de estágio é definida pelos critérios estaduais, apresentados no Quadro ${q+1}, a partir do diagrama de controle construído com a mediana e os quartis de uma série de sete anos. Para chikungunya e zika sem série histórica, utiliza-se a curva epidêmica comparada ao ano anterior. A Vigilância Epidemiológica analisa esses indicadores semanalmente, junto com o monitoramento publicado pela SESAB.`)
   +Q("Critérios de ativação dos estágios de resposta")+tab(["Estágio","Dengue","Chikungunya","Zika"],EST.map(([e,n])=>[n,...CRIT[e].map(esc)]))+F("Bahia, Plano Estadual de Contingência das Arboviroses 2025/2026, Quadro 1");
  if(p.sub.length)h+=P(`Além dos critérios estaduais, o município adota ${p.sub.length===1?"um subindicador local, que reflete particularidades do território":p.sub.length+" subindicadores locais, que refletem particularidades do território"}. ${p.sub.map(s=>`O subindicador ${tx(s.nome).toLowerCase()} leva ao estágio de ${(ESTN[s.est]||"").toLowerCase()}. Sua regra de ativação é ${min(s.regra)}${vazio(s.fonte)?"":`, tendo como fonte ${tx(s.fonte)}`}.`).join(" ")}`);
- h+=d.crise==="Sim"?P(`O plano prevê ainda um cenário de crise, para quando a epidemia coincidir com outro evento que comprometa a capacidade de resposta. ${fr(d.crise_evento)} O gatilho para esse cenário é o seguinte. ${fr(d.crise_gatilho)} Nessa situação, somam-se às ações do estágio vigente as seguintes medidas. ${fr(d.crise_acoes)}`):P(`O município não previu cenário de crise para eventos combinados.`);
+ {const L=(p.crises||[]).filter(x=>!vazio(x.evento));
+  if(L.length){h+=P(`O plano prevê ${L.length===1?"um cenário":L.length+" cenários"} de crise, para quando a epidemia coincidir com outro evento que comprometa a capacidade de resposta. Em ${L.length===1?"cada um":"cada um deles"}, somam-se às ações do estágio vigente as medidas descritas a seguir.`);
+   L.forEach((x,i)=>{h+=P(`<b>Cenário ${i+1}.</b> ${fr(x.evento)} O gatilho de ativação é o seguinte. ${fr(x.gatilho)}${vazio(x.acoes)?"":` As medidas adicionais são as seguintes. ${fr(x.acoes)}`}`)})}
+  else h+=P(`O município não previu cenário de crise para eventos combinados.`)}
 
  /* 9 ações */
  const pac=COMP.map(([k,n])=>{const x=p.pact[k]||{};return vazio(x.nome)?null:`${esc(sem(x.nome))}${vazio(x.cargo)?"":`, ${min(x.cargo)}`}, ${pel(k)} ${esc(n)}`}).filter(Boolean);
@@ -674,7 +807,7 @@ function montarDoc(p){let q=0;
 
  /* referências e apêndices */
  h+=`<h2>Referências</h2><p>BAHIA. Secretaria da Saúde. Diretoria de Vigilância Epidemiológica. <b>Plano Estadual de Contingência das Arboviroses – Dengue, Chikungunya e Zika 2025/2026</b>. Salvador: SESAB, 2025.</p><p>BAHIA. Secretaria da Saúde. Diretoria de Vigilância Epidemiológica. <b>Orientações para implantação de Sala ou Comitê Intersetorial para enfrentamento das arboviroses</b>. Salvador: SESAB.</p><p>BRASIL. Ministério da Saúde. Secretaria de Vigilância em Saúde e Ambiente. <b>Plano de contingência nacional para dengue, chikungunya e Zika</b>. Brasília: Ministério da Saúde, 2025.</p><p>BRASIL. Ministério da Saúde. Secretaria de Vigilância em Saúde e Ambiente. <b>Guia para elaboração de planos de contingência</b>. Brasília: Ministério da Saúde, 2024.</p>`;
- h+=`<h2>Apêndice A – Contatos institucionais</h2>`+(p.contatos.length?Q("Contatos institucionais")+tab(["Instituição ou setor","Responsável","Telefone","E-mail"],p.contatos.map(c=>[tx(c.inst),esc(c.nome||""),esc(c.tel||""),esc(c.email||"")]))+F(fonteMun):P(PH));
+ h+=`<h2>Apêndice A – Contatos institucionais</h2>`+(p.contatos.filter(c=>!vazio(c.nome)||!vazio(c.tel)||!vazio(c.email)).length?Q("Contatos institucionais")+tab(["Instituição ou setor","Responsável","Telefone","E-mail"],p.contatos.filter(c=>!vazio(c.nome)||!vazio(c.tel)||!vazio(c.email)).map(c=>[tx(c.inst),esc(c.nome||""),esc(c.tel||""),esc(c.email||"")]))+F(fonteMun):P(PH));
  h+=`<h2>Apêndice B – Algoritmo de decisão</h2><ol><li>A Vigilância Epidemiológica analisa semanalmente o diagrama de controle, o monitoramento da SESAB e os subindicadores municipais.</li><li>Atingido um critério de mudança de estágio, a Vigilância Epidemiológica comunica a gestão e as áreas técnicas em até 24 horas.</li><li>Cada área executa as ações previstas para o novo estágio, descritas no item 9.</li><li>A partir do estágio ${esc((d.coe_est||"de alerta").toLowerCase())}, a gestão avalia a ativação do COE municipal.</li><li>O retorno a um estágio anterior segue os mesmos critérios, com registro das lições aprendidas.</li></ol>`;
  h+=`<h2>Anexos</h2>`+(p.anexos.length?`<ul>${p.anexos.map(a=>`<li>${tx(a.titulo)}${vazio(a.desc)?"":` – ${esc(sem(a.desc))}`}</li>`).join("")}</ul>`:P("Este plano não tem anexos."));
  return h}
@@ -696,10 +829,11 @@ function backup(){baixar("Copia de seguranca planos de contingencia.json",JSON.s
 /* ---------- dados fictícios ---------- */
 function exemplo(){const p=plano();if(!editavel(p))return;const M=p.mun;
  Object.assign(p.d,{resp_nome:"Maria Exemplo (fictício)",resp_cargo:"Coordenadora de Vigilância Epidemiológica",resp_email:"vigilancia@exemplo.ba.gov.br",resp_tel:"(73) 0000-0000",ano_ultimo:"2024",populacao:"25000",area:"620",area_urb:"12",pop_urb:"72",clima:"Entre janeiro e maio as temperaturas médias ficam acima de 25 °C e a umidade relativa acima de 80%, condições que favorecem a proliferação do vetor (dado fictício).",bairros:"Centro, Bairro A, Bairro B, Bairro C; zona rural: Distrito 1, Povoado 2",esgoto:"Cerca de 60% dos domicílios ligados à rede; esgoto a céu aberto no Bairro C.",lixo:"Coleta três vezes por semana na sede; zona rural sem coleta regular.",agua:"Intermitência no Bairro B, com armazenamento em tonéis.",vulneraveis:"Bairro C e Povoado 2.",ubs:"8",ubs_coleta:"2",eq_aps:"8",acs:"52",cob_aps:"100",hor_est:"Sim",hor_est_desc:"UBS Centro até 20h em períodos de alta demanda.",acolhimento:"Demanda espontânea com classificação de risco na recepção.",cartao:"Sim",fluxograma:"Sim",upa:"0",hospitais:"1",hosp_ref:"Hospital de referência regional – Itabuna",leitos_cl:"4",leitos_uti:"0",regulacao:"Casos graves regulados pela central estadual, com transporte pelo SAMU.",laboratorio:"Laboratório conveniado no município, 7h às 17h.",tempo_hemo:"De 4 a 24 horas",farmacias:"Duas farmácias fazem teste rápido.",poltronas:"6",pontos_extra:"Ginásio municipal, ativável no estágio de alerta.",reabilitacao:"CER de referência em Itabuna.",data_ref:"2026-12-07",sorotipos:"2023: DENV-1; 2024: DENV-1 e DENV-2; 2025: DENV-2; 2026: DENV-2 e DENV-3",bairros_casos:"Centro, Bairro A, Bairro C",infestado:"Infestado",iip:"2.8",ovitrampas:"Não",criadouros:"Depósitos de armazenamento de água (A2) e pequenos depósitos móveis (B).",vacina:"38",ace:"14",ace_ins:"6",rg:"Em papel",pe:"18",pe_desc:"Visitas quinzenais com tratamento focal e residual.",bri:"Não",costal_man:"4",costal_ele:"0",ubv:"2",veiculos:"1",estoque:"Larvicida suficiente para 3 meses; EPI incompleto.",lacunas:"Hemograma demora mais de 4 horas; RG em papel; nenhum leito de UTI no município.",crise:"Sim",crise_evento:"Chuvas intensas com alagamento no Bairro C coincidindo com epidemia de dengue.",crise_gatilho:"Alerta da Defesa Civil com o município em Alerta ou Epidemia.",crise_acoes:"Ativar o COE, montar ponto de hidratação no ginásio e articular limpeza com a Secretaria de Obras.",comite:"Possui",comite_ato:"Decreto municipal nº 000/2025 (fictício)",comite_comp:"Saúde, Educação, Obras, Meio Ambiente, Defesa Civil, Comunicação",comite_period:"Mensal",comite_formato:"Presencial",sala:"VE, APS, endemias e gestão, semanal a partir da Mobilização.",coe_est:"Alerta",coe_crit:"Decisão do secretário de saúde, ouvida a Sala de Situação, conforme avaliação de risco.",indicadores:"Proporção de casos encerrados oportunamente; tempo médio de digitação; letalidade; cobertura de visitas.",revisao:"Anual",capacitacoes:"APS: manejo clínico em março; endemias: bloqueio em fevereiro; VE: SINAN em abril."});
+ delete p.crises;iniciarCrises(p);
  p.equipe=COMP.map(([k,n],i)=>({nome:`Profissional ${i+1} (fictício)`,cargo:"Técnico(a) de referência",comp:k}));
  ANOS.forEach((a,i)=>{p.epi[a]={den:String([210,60,120,80,310,690,240][i]),den_g:String([3,0,2,1,6,15,4][i]),den_o:String([0,0,0,0,1,2,0][i]),chi:String([55,20,30,12,8,40,15][i]),chi_o:"0",zik:String([6,2,3,1,0,2,0][i])}});
  EVENTOS.forEach((e,i)=>{p.risco[e]={p:PROB[[4,2,1,3,2,3][i]],i:IMP[[3,2,4,3,3,4][i]]}});
- p.sub=[{nome:"Caso autóctone de chikungunya",regra:"1 caso confirmado com local provável de infecção no município",fonte:"SINAN",est:"A"}];
+ p.sub=[{nome:"Caso autóctone de chikungunya",regra:"1 caso confirmado com local provável de infecção no município",fonte:"SINAN",est:"A"}];p.subIni=0;iniciarSub(p);
  p.acoes=[];COMP.forEach(([k])=>EST.forEach(([e])=>{if(!p.acoes.some(a=>a.comp===k&&a.est.includes(e))){const b=BANCO.find(b=>COMP[b[1]][0]===k&&b[3].includes(e)&&!p.acoes.some(a=>a.origem===b[0]));if(b)p.acoes.push({id:uid(),comp:k,est:b[3].split(""),oque:b[2],resp:b[6],quando:b[7],como:b[5],rec:"",gatilho:"",origem:b[0]})}}));
  COMP.forEach(([k],i)=>{p.pact[k]={nome:`Profissional ${i+1} (fictício)`,cargo:"Referência técnica"}});
  p.contatos=[{inst:"NRS Sul – GT Arboviroses",nome:"",tel:"",email:""},{inst:"LACEN-BA",nome:"",tel:"",email:""}];
